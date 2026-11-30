@@ -1,7 +1,7 @@
 """
     EarlyFilteredLogger(filter, logger)
 
-Wraps `logger` in an filter that runs before the log message is created.
+Wraps `logger` in a filter that runs before the log message is created.
 
 For contrast see the [`ActiveFilteredLogger`](@ref) which has full control,
 but runs after the log message content is computed.
@@ -41,7 +41,7 @@ catch_exceptions(logger::EarlyFilteredLogger) = catch_exceptions(logger.logger)
 This returns a NamedTuple containing all the arguments the logger gives
 to `shouldlog`
 It is passed to the early logger filter.
-These argument come from the logging macro (`@info`, `@warn` etc).
+These arguments come from the logging macro (`@info`, `@warn` etc).
 
   * `level::LogLevel` Warn, Info, etc,
   * `_module::Module` can be used to specify a different originating module from

@@ -30,7 +30,7 @@ for a given log level. The verbosity argument is passed as the `group` argument
 to the core logging logic as a `LoggingExtras.Verbosity` object.
 
 Note these "verbose" logging messages will only be filtered if a filter logger is used.
-A `LoggingExtras.EarlyFilteredLogger`can be used to filter on the `group.verbosity` argument.
+A `LoggingExtras.EarlyFilteredLogger` can be used to filter on the `group.verbosity` argument.
 For convenience, the
 [`LoggingExtras.withlevel(f, level; verbosity)`](@ref) function is provided to temporarily
 wrap the current logger with a log level and verbosity to filter while `f` is executed.
@@ -100,7 +100,7 @@ the `_group` keyword argument to the logging macros.
     override just applies to the current logger. If on the other hand you are using 
     compositional loggers then the override is applied throughout the current logging tree.
     This is generally what you want, but do be aware that in the case of the 
-    [`TeeLogger`](@ref) all branches of the T are overriden.
+    [`TeeLogger`](@ref) all branches of the T are overridden.
     For more control directly construct the logger you want by making use of
     [`LevelOverrideLogger`](@ref) and then use `with_logger` to make it active.
 """

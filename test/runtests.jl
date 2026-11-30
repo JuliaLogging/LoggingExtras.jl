@@ -8,7 +8,7 @@ using Base.CoreLogging: BelowMinLevel, Debug, Info, Warn, Error
 
 
 @testset "Tee" begin
-    @testset "contructor" begin
+    @testset "constructor" begin
         @testset "mixed types" begin
             @test TeeLogger(TestLogger(), NullLogger()) isa TeeLogger
         end
