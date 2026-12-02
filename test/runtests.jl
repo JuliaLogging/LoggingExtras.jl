@@ -16,6 +16,17 @@ using Base.CoreLogging: BelowMinLevel, Debug, Info, Warn, Error
         @testset "errors if given nonloggers" begin
             @test_throws Exception TeeLogger(stdout, stderr)
         end
+
+        @testset "no loggers" begin
+            tee = TeeLogger()
+            @test tee isa TeeLogger
+            @test Logging.min_enabled_level(tee) == Logging.AboveMaxLevel
+            @test !Logging.shouldlog(tee, Info, Main, :g, :id)
+            with_logger(tee) do
+                @info "dropped"
+            end
+            @test LoggingExtras.propagate_level_override(Debug, tee) isa TeeLogger
+        end
     end
     @testset "basic use with compositional levels" begin
         testlogger_info = TestLogger(min_level=Info)
@@ -195,6 +206,29 @@ end
         DatetimeRotatingFileLogger(dir, raw"yyyy-mm.\l\o\g")
         DatetimeRotatingFileLogger(dir, raw"yyyy.\l\o\g")
     end
+
+    @testset "next_datetime_transition" begin
+        ndt = LoggingExtras.next_datetime_transition
+        # Next transition is strictly in the future, also exactly on a boundary
+        @test ndt(dateformat"yyyy-mm-dd-HH", DateTime(2026, 1, 1, 10)) == DateTime(2026, 1, 1, 11)
+        @test ndt(dateformat"yyyy-mm-dd-HH", DateTime(2026, 1, 1, 10, 30)) == DateTime(2026, 1, 1, 11)
+        @test ndt(dateformat"yyyy-mm-dd", DateTime(2026, 1, 1)) == DateTime(2026, 1, 2)
+        @test ndt(dateformat"yyyy-mm-dd", DateTime(2026, 1, 1, 23, 59, 59, 999)) == DateTime(2026, 1, 2)
+        @test ndt(dateformat"yyyy-mm", DateTime(2026, 1, 31, 12)) == DateTime(2026, 2, 1)
+        @test ndt(dateformat"yyyy", DateTime(2026, 1, 1)) == DateTime(2027, 1, 1)
+        # Filename and transition computed from the same timestamp are consistent
+        t = DateTime(2026, 1, 1, 23, 59, 59, 999)
+        @test LoggingExtras.calc_logpath("/logs", dateformat"yyyy-mm-dd", t) == joinpath("/logs", "2026-01-01")
+        # AM/PM token
+        @test ndt(dateformat"yyyy-mm-dd p", DateTime(2026, 1, 1, 9)) == DateTime(2026, 1, 1, 12)
+        @test ndt(dateformat"yyyy-mm-dd p", DateTime(2026, 1, 1, 13)) == DateTime(2026, 1, 2)
+        @test ndt(dateformat"yyyy-mm-dd-II p", DateTime(2026, 1, 1, 13, 5)) == DateTime(2026, 1, 1, 14)
+        # No date/time tokens
+        @test_throws ArgumentError ndt(dateformat"\l\o\g")
+        mktempdir() do dir
+            @test_throws ArgumentError DatetimeRotatingFileLogger(dir, raw"\l\o\g")
+        end
+    end
 end
 
 # Intentionally not subtype `Function` here to test function-like object support
@@ -210,6 +244,9 @@ function (formatter::BasicLogFormatter)(io::IO, log::NamedTuple)
 end
 
 @testset "FormatLogger" begin
+    # The stream type is a type parameter so that writing to it is not dynamically dispatched
+    @test FormatLogger(identity, IOBuffer()) isa FormatLogger{typeof(identity), IOBuffer}
+    @test isconcretetype(fieldtype(typeof(FormatLogger(identity, IOBuffer())), :stream))
     io = IOBuffer()
     logger = FormatLogger(io) do io, log
         # Put in some bogus sleep calls just to test that

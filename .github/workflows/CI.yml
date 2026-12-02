@@ -13,20 +13,19 @@ jobs:
       fail-fast: false
       matrix:
         version:
-          - "1.6"
           - "1.10"
           - "1"
         os:
           - ubuntu-latest
         arch:
-          - x64
+          - default
         include:
           - os: windows-latest
             version: "1"
-            arch: x64
+            arch: default
           - os: macOS-latest
             version: "1"
-            arch: x64
+            arch: default
           - os: ubuntu-latest
             version: "1"
             arch: x86

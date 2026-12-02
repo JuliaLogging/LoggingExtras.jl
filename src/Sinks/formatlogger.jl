@@ -1,6 +1,6 @@
-struct FormatLogger{T} <: AbstractLogger
+struct FormatLogger{T, IOT <: IO} <: AbstractLogger
     formatter::T
-    stream::IO
+    stream::IOT
     always_flush::Bool
 end
 
