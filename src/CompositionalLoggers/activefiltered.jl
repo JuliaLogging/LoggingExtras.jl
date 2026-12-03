@@ -2,8 +2,8 @@
     ActiveFilteredLogger(filter, logger)
 
 Wraps `logger` in an active filter.
-While loggers intrinsictally have in built filtering mechanisms.
-Wrapping it in a `ActiveFilterLogger` allows for extract control,
+While loggers intrinsically have built-in filtering mechanisms,
+wrapping one in an `ActiveFilteredLogger` allows for extra control,
 at the cost of a bit of overhead.
 
 The `ActiveFilteredLogger` has full control of what is logged,
@@ -46,8 +46,8 @@ catch_exceptions(logger::ActiveFilteredLogger) = catch_exceptions(logger.logger)
 
 This creates NamedTuple containing all the arguments the logger gives
 to `handle_message`
-It is the type pased to the active logger filter.
-These argument come from the logging macro (@info`, `@warn` etc).
+It is the type passed to the active logger filter.
+These arguments come from the logging macro (`@info`, `@warn` etc).
 
   * `level::LogLevel` Warn, Info, etc,
   * `message::String` the message to be logged

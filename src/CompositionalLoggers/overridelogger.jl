@@ -1,7 +1,7 @@
 """
     LevelOverrideLogger(level, logger)
 
-A logger that allows overriding the log level of a child level.
+A logger that allows overriding the log level of a child logger.
 Useful in debugging scenarios, where it is desirable to ignore
 the log level any other logger may have set.
 """
@@ -15,8 +15,8 @@ handle_message(logger::LevelOverrideLogger, args...; kwargs...) =
     handle_message(logger.logger, args...; kwargs...)
 
 function shouldlog(logger::LevelOverrideLogger, level, args...)
-    # unlike other CompositionalLoggers: No level check as we are ignoring the 
-    # logger.loggers level and just using the overriden leven which has already been checked
+    # unlike other CompositionalLoggers: No level check as we are ignoring the
+    # logger.logger's level and just using the overridden level which has already been checked
     return shouldlog(logger.logger, level, args...)
 end
 
@@ -50,8 +50,8 @@ function propagate_level_override(level, logger::LevelOverrideLogger)
 end
 
 function propagate_level_override(level, logger::TeeLogger)
-    # We are going to propage through each of them, this is not unarguably the universal
-    # the right choice, but it is consistent. For more control should construct directly
+    # We are going to propagate through each of them, this is arguably not universally the
+    # right choice, but it is consistent. For more control should construct directly
     new_backings = map(logger.loggers) do backing
         propagate_level_override(level, backing)
     end

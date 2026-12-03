@@ -2,9 +2,9 @@
     TransformerLogger(f, logger)
 Preprocesses log messages, using the function `f`, before passing them to the
 `logger` that is wrapped.
-This can be used, for example, to truncate a log message.
-to conditionally change the log level of logs from a given module
-(which depending on the wrappped `logger`, might cause the message to be dropped).
+This can be used, for example, to truncate a log message,
+or to conditionally change the log level of logs from a given module
+(which depending on the wrapped `logger`, might cause the message to be dropped).
 
 The transforming function `f` is given a named tuple with the fields:
 `(level, message, _module, group, id, file, line, kwargs)`

@@ -78,21 +78,24 @@ function reopen!(drfl::DatetimeRotatingFileLogger)
         close(drfl.logger.stream)
         drfl.rotation_callback(drfl.current_file)
     end
-    new_file = calc_logpath(drfl.dir, drfl.filename_pattern)
+    # Use a single timestamp for both the filename and the next transition so that they
+    # are consistent even if a period boundary passes while we are in here.
+    t = now()
+    new_file = calc_logpath(drfl.dir, drfl.filename_pattern, t)
     drfl.current_file = new_file
     io = open(new_file, "a")
     drfl.logger = similar_logger(drfl.logger, io)
-    drfl.next_reopen_check = next_datetime_transition(drfl.filename_pattern)
+    drfl.next_reopen_check = next_datetime_transition(drfl.filename_pattern, t)
     return nothing
 end
 
 """
-    next_datetime_transition(fmt::DateFormat)
+    next_datetime_transition(fmt::DateFormat, t::DateTime=now())
 
 Given a DateFormat that is being applied to our filename, what is the next
-time at which our filepath will need to change?
+time (strictly after `t`) at which our filepath will need to change?
 """
-function next_datetime_transition(fmt::DateFormat)
+function next_datetime_transition(fmt::DateFormat, t::DateTime=now())
     extract_token(x::Dates.DatePart{T}) where {T} = T
     token_timescales = Dict(
         # Milliseconds is the smallest timescale
@@ -104,6 +107,8 @@ function next_datetime_transition(fmt::DateFormat)
         # Hours
         'I' => Hour(1),
         'H' => Hour(1),
+        # AM/PM
+        'p' => Hour(12),
         # Days
         'd' => Day(1),
         'e' => Day(1),
@@ -124,24 +129,36 @@ function next_datetime_transition(fmt::DateFormat)
     custom_isless(x::Union{Millisecond,Second,Minute,Hour,Day}, y::Union{Month, Year}) = true
     custom_isless(x::Union{Month, Year}, y::Union{Millisecond,Second,Minute,Hour,Day}) = false
 
-    tokens = filter(t -> isa(t, Dates.DatePart), collect(fmt.tokens))
-    minimum_timescale = first(sort(map(t -> token_timescales[extract_token(t)], tokens), lt=custom_isless))
+    tokens = [extract_token(tok) for tok in fmt.tokens if tok isa Dates.DatePart]
+    if isempty(tokens)
+        throw(ArgumentError("filename pattern $(fmt) does not contain any date/time tokens"))
+    end
+    for tok in tokens
+        haskey(token_timescales, tok) ||
+            throw(ArgumentError("unsupported token '$(tok)' in filename pattern $(fmt)"))
+    end
+    minimum_timescale = first(sort(map(tok -> token_timescales[tok], tokens), lt=custom_isless))
     if custom_isless(minimum_timescale, Minute(1))
         throw(ArgumentError("rotating the logger with sub-minute resolution not supported"))
     end
-    return ceil(now(), minimum_timescale)
+    # Note: not `ceil(t, minimum_timescale)` since that returns `t` itself when `t` is
+    # exactly on a boundary, which would trigger a spurious rotation to the same file.
+    return floor(t, minimum_timescale) + minimum_timescale
 end
 
-calc_logpath(dir, filename_pattern) = joinpath(dir, Dates.format(now(), filename_pattern))
+calc_logpath(dir, filename_pattern, t=now()) = joinpath(dir, Dates.format(t, filename_pattern))
 
 function handle_message(drfl::DatetimeRotatingFileLogger, args...; kwargs...)
+    # Hold the lock for the whole operation: otherwise another task could rotate the file
+    # (and close the stream) between us reading `drfl.logger` and writing to it.
     lock(drfl.reopen_lock) do
         if now() >= drfl.next_reopen_check
             reopen!(drfl)
         end
+        handle_message(drfl.logger, args...; kwargs...)
+        drfl.always_flush && flush(drfl.logger.stream)
     end
-    handle_message(drfl.logger, args...; kwargs...)
-    drfl.always_flush && flush(drfl.logger.stream)
+    return nothing
 end
 
 shouldlog(drfl::DatetimeRotatingFileLogger, arg...) = true

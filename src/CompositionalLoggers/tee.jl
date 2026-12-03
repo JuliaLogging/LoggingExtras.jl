@@ -31,7 +31,8 @@ function shouldlog(demux::TeeLogger, args...)
 end
 
 function min_enabled_level(demux::TeeLogger)
-    minimum(min_enabled_level(logger) for logger in demux.loggers)
+    # `init` handles the (programmatically constructed) case of no loggers
+    minimum((min_enabled_level(logger) for logger in demux.loggers); init=AboveMaxLevel)
 end
 
 function catch_exceptions(demux::TeeLogger)
